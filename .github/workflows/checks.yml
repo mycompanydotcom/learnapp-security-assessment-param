@@ -1,0 +1,41 @@
+name: checks
+on: push
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # the secret scan needs the full history
+          persist-credentials: false
+
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: 1.14.0
+          terraform_wrapper: false
+
+      # shellcheck and jq are preinstalled on the runner image.
+      - name: Install pinned, checksum-verified tools
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/bin"
+          fetch() { # url sha256 binary
+            curl -fsSL --retry 3 "$1" -o "$RUNNER_TEMP/pkg.tar.gz"
+            echo "$2  $RUNNER_TEMP/pkg.tar.gz" | sha256sum --check --strict
+            tar -xzf "$RUNNER_TEMP/pkg.tar.gz" -C "$RUNNER_TEMP/bin" "$3"
+          }
+          fetch https://github.com/gitleaks/gitleaks/releases/download/v8.30.0/gitleaks_8.30.0_linux_x64.tar.gz \
+            79a3ab579b53f71efd634f3aaf7e04a0fa0cf206b7ed434638d1547a2470a66e gitleaks
+          fetch https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz \
+            8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8 actionlint
+          fetch https://github.com/yannh/kubeconform/releases/download/v0.8.0/kubeconform-linux-amd64.tar.gz \
+            9bc2bffbf71f261128533edaf912153948b7ff238f9a531ae6d34466ec287883 kubeconform
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+
+      - name: Run checks
+        run: scripts/check.sh
