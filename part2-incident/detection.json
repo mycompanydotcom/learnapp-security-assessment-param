@@ -1,0 +1,9 @@
+{
+  "detail-type": ["AWS API Call via CloudTrail"],
+  "detail": {
+    "userIdentity": {
+      "userName": ["svc-report-export"]
+    },
+    "sourceIPAddress": [{ "anything-but": ["192.0.2.200"] }]
+  }
+}
