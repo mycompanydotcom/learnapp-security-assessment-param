@@ -1,0 +1,22 @@
+# Who may view, sync and roll back. Argo CD treats a rollback as a sync.
+#             view            sync / rollback
+# developers  staging + prod  staging only
+# leads       staging + prod  staging + prod
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: argocd-rbac-cm
+  namespace: argocd
+  labels:
+    app.kubernetes.io/part-of: argocd
+data:
+  policy.default: ""
+  scopes: "[groups, email]"
+  policy.csv: |
+    p, role:orders-dev, applications, get, orders/*, allow
+    p, role:orders-dev, logs, get, orders/*, allow
+    p, role:orders-dev, applications, sync, orders/orders-api-staging, allow
+    p, role:orders-lead, applications, sync, orders/orders-api-production, allow
+    g, role:orders-lead, role:orders-dev
+    g, orders-developers@learnapp.example, role:orders-dev
+    g, orders-leads@learnapp.example, role:orders-lead

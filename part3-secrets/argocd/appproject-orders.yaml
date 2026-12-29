@@ -1,0 +1,24 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: orders
+  namespace: argocd
+spec:
+  description: orders team, their two namespaces, nothing cluster-wide
+  sourceRepos:
+    - https://github.com/learnapp/platform-gitops.git
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: orders
+    - server: https://kubernetes.default.svc
+      namespace: orders-staging
+  clusterResourceWhitelist: []
+  # No Secret, SecretStore, ServiceAccount or RBAC kinds: those belong to the platform project.
+  namespaceResourceWhitelist:
+    - {group: apps, kind: Deployment}
+    - {group: "", kind: Service}
+    - {group: "", kind: ConfigMap}
+    - {group: policy, kind: PodDisruptionBudget}
+    - {group: autoscaling, kind: HorizontalPodAutoscaler}
+    - {group: networking.k8s.io, kind: Ingress}
+    - {group: external-secrets.io, kind: ExternalSecret}
